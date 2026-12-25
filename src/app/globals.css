@@ -1,15 +1,14 @@
-
 @import "tailwindcss";
 
 :root {
-  --background: #F7F5F0;
+  --background: #f7f5f0;
   --foreground: #222222;
-  --primary: #263D32;
-  --gold: #B59A68;
-  --beige: #DED6C8;
-  --ivory: #F7F5F0;
-  --white: #FFFFFF;
-  --muted: #77776F;
+  --primary: #263d32;
+  --gold: #b59a68;
+  --beige: #ded6c8;
+  --ivory: #f7f5f0;
+  --white: #ffffff;
+  --muted: #77776f;
 }
 
 @theme inline {
@@ -34,7 +33,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
 }
@@ -65,7 +69,12 @@ body {
   font-family: var(--font-manrope), Arial, sans-serif;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-cormorant), Georgia, serif;
 }
 

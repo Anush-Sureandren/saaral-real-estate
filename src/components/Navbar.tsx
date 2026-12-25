@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -42,7 +41,6 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 lg:h-20 lg:px-16">
-
         {/* Saaral Logo */}
         <Link
           href="/"
@@ -91,13 +89,9 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              aria-current={
-                pathname === link.href ? "page" : undefined
-              }
+              aria-current={pathname === link.href ? "page" : undefined}
               className={`border-b pb-1 text-sm transition-colors duration-200 hover:border-gold ${
-                pathname === link.href
-                  ? "border-gold"
-                  : "border-transparent"
+                pathname === link.href ? "border-gold" : "border-transparent"
               }`}
             >
               {link.name}

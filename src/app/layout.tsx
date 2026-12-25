@@ -1,39 +1,19 @@
-
-import type { Metadata } from "next";
-import { Cormorant_Garamond, Manrope } from "next/font/google";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/cormorant-garamond";
 import "./globals.css";
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
+import "./estate.css";
+import type { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Saaral Real Estate | Luxury Villas & Premium Lands",
+  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  title: "Saaral Real Estate",
   description:
-    "Discover exceptional villas and premium lands with Saaral Real Estate. Exceptional Spaces. Timeless Investments.",
+    "Explore luxury villas and premium land with Saaral Real Estate.",
+  openGraph: { images: ["/images/homepage1.webp"] },
 };
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body
-        className={`${cormorant.variable} ${manrope.variable} antialiased`}
-      >
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
