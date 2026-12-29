@@ -24,7 +24,7 @@ export async function submit(_previous:string, _data:FormData){
   return "Enquiries are disabled in this preview.";
 }
 STUB
-export NEXT_PUBLIC_PREVIEW_PATH=/saaral-real-estate
+export NEXT_PUBLIC_PREVIEW_PATH="/${1:-saaral-real-estate}"
 export SITE_URL=https://anush-sureandren.github.io
 unset SUPABASE_URL SUPABASE_PUBLISHABLE_KEY
 node_modules/.bin/next build "$stage"
