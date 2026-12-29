@@ -1,469 +1,240 @@
-import Navbar from "@/components/Navbar";
+import Link from "next/link"
+import Navbar, { Logo } from "@/components/Navbar";
+import { links } from "./links";
+import { Enquiry } from "@/components/Interactive";
+import { settings, photo, demo } from "./data";
+import Image from "next/image";
 import {
-  Cards,
-  Finder,
-  SearchBar,
-  Gallery,
-  Picture,
-  Form,
-} from "@/components/Interactive";
-import { catalogue, settings, reviews, demo, photo, Property } from "./data";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-const titles: Record<string, string> = {
-  home: "Luxury Villas & Premium Lands",
-  about: "About Us",
-  contact: "Contact",
-  villas: "Luxury Villas",
-  lands: "Lands & Plots",
-  privacy: "Privacy Policy",
-  terms: "Terms and Conditions",
-};
-type Props = {
-  params: Promise<{ section?: string; slug?: string[] }>;
-  searchParams: Promise<Record<string, string | string[]>>;
-};
-async function resolve(params: Props["params"]) {
-  const { section: s = "home", slug } = await params;
-  if (
-    !Object.hasOwn(titles, s) ||
-    (s === "home" && (await params).section) ||
-    (slug && slug.length !== 1)
-  )
-    notFound();
-  const p = slug
-    ? (await catalogue()).find((x) => x.kind === s && x.slug === slug[0])
-    : undefined;
-  if (slug && !p) notFound();
-  return { s, p };
-}
-export async function generateMetadata({ params }: Props) {
-  const { s, p } = await resolve(params),
-    title = (p?.title || titles[s]) + " | Saaral Real Estate";
-  return {
-    title,
-    description:
-      p?.description ||
-      titles[s] + " · Exceptional Spaces. Timeless Investments.",
-    robots: demo ? { index: false } : undefined,
-    openGraph: { title, images: [p?.images[0]?.url || photo("homepage1")] },
-  };
-}
-function Lead({ visit = false, p }: { visit?: boolean; p?: Property }) {
-  return (
-    <div id={visit ? "visit" : "enquire"}>
-      <h2>{visit ? "Schedule a Visit" : "Send an Enquiry"}</h2>
-      {demo && <p>Demo only. Requests are not sent or saved.</p>}
-      <Form>
-        <input
-          type="hidden"
-          name="action"
-          value={visit ? "visits" : "enquiries"}
-        />
-        <input type="hidden" name="property_id" value={p?.id || ""} />
-        <label>
-          Full name
-          <input name="name" required minLength={2} maxLength={100} />
-        </label>
-        <label>
-          Phone
-          <input
-            name="phone"
-            type="tel"
-            pattern="[+]?[0-9]{7,15}"
-            placeholder="+91…"
-            required
-          />
-        </label>
-        <label>
-          Email
-          <input name="email" type="email" maxLength={200} />
-        </label>
-        {visit && (
-          <label>
-            Preferred date
-            <input
-              type="date"
-              name="preferred"
-              min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
-              required
-            />
-          </label>
-        )}
-        <label>
-          Message
-          <textarea
-            name="message"
-            maxLength={1500}
-            placeholder="Property, location or questions"
-          />
-        </label>
-      </Form>
-    </div>
-  );
-}
-function MapView({ place }: { place: string }) {
-  return place ? (
-    <iframe
-      loading="lazy"
-      title="Location map"
-      src={
-        "https://maps.google.com/maps?output=embed&q=" +
-        encodeURIComponent(place)
-      }
-    />
-  ) : (
-    <p>Map pending location details.</p>
-  );
-}
-async function Contact({ p }: { p?: Property }) {
-  const c = await settings();
-  return (
-    <>
-      <div className={p ? "actions stickyActions" : "actions"}>
-        {c?.phone ? (
-          <a href={"tel:" + c.phone}>Call {p ? "" : c.phone}</a>
-        ) : (
-          !p && "Phone pending"
-        )}
-        {c?.whatsapp ? (
-          <a
-            href={
-              "https://wa.me/" +
-              c.whatsapp.replace(/\D/g, "") +
-              "?text=" +
-              encodeURIComponent(
-                "I am interested in " + (p?.title || "Saaral properties"),
-              )
-            }
-          >
-            WhatsApp
-          </a>
-        ) : (
-          "WhatsApp pending"
-        )}
-        <a className="btn" href="#enquire">
-          Enquire
+  ArrowDown,
+  ArrowUpRight,
+  Phone,
+  Mail,
+  MessageCircle,
+  MapPin,
+} from "lucide-react";
+
+const offerings = [
+  [
+    "Premium Properties",
+    "From courtyard villas to family homes, we help you find a layout, neighbourhood and setting that suit your daily life.",
+    "Villa surrounding a sunlit courtyard pool",
+  ],
+  [
+    "Lands & Plots",
+    "Explore residential plots and land for investment with guidance on location, access and how you plan to use the land.",
+    "Tree-lined road through landscaped plots",
+  ],
+];
+const principles = [
+  [
+    "Personalised Guidance",
+    "We start with your priorities, from the school run to plans for a future home.",
+  ],
+  [
+    "Carefully Selected Opportunities",
+    "We narrow the choices to homes and plots that fit your brief and budget.",
+  ],
+  [
+    "Transparent Communication",
+    "We explain the costs and next steps, including what still needs verification.",
+  ],
+  [
+    "Customer-Focused Approach",
+    "We make time for second visits and questions so you can decide at your own pace.",
+  ],
+];
+
+export default async function Site() {
+  const c = await settings().catch(() => null);
+  const contacts = (
+    <address className="flex flex-col items-start not-italic">
+      {c?.phone && (
+        <a href={"tel:" + c.phone}>
+          <Phone />
+          {c.phone}
         </a>
-        <a className="btn" href="#visit">
-          Schedule a Visit
-        </a>
-      </div>
-      {!p && (
-        <>
-          <p>{c?.address || "Office address pending"}</p>
-          {c?.email ? (
-            <a href={"mailto:" + c.email}>{c.email}</a>
-          ) : (
-            "Email pending"
-          )}
-          <MapView place={c?.address} />
-        </>
       )}
-    </>
+      {c?.email && (
+        <a href={"mailto:" + c.email}>
+          <Mail />
+          {c.email}
+        </a>
+      )}
+      {c?.whatsapp && (
+        <a
+          href={
+            "https://wa.me/" +
+            c.whatsapp.replace(/\D/g, "") +
+            "?text=I%20would%20like%20to%20enquire%20about%20Saaral%20Real%20Estate"
+          }
+        >
+          <MessageCircle />
+          Enquire on WhatsApp
+        </a>
+      )}
+      {c?.address && (
+        <span>
+          <MapPin />
+          {c.address}
+        </span>
+      )}
+    </address>
   );
-}
-function About() {
-  return (
-    <>
-      <section className="split">
-        <div>
-          <small>About Saaral Real Estate</small>
-          <h1>A Quiet Standard in Luxury Real Estate.</h1>
-          <p>
-            Buying a home begins with the way you want to live. We start with
-            your daily routine, the places you need to reach and the space you
-            hope to grow into.
-          </p>
-        </div>
-        <div className="frame">
-          <Picture
-            src={photo("about_us1")}
-            alt="Illustrative advisory meeting"
-          />
-        </div>
-      </section>
-      <section>
-        <h2>Vision & Mission</h2>
-        <p>
-          Our aim is to make choosing a home or a parcel of land a clear,
-          personal process. Our values are discretion, transparency and
-          patience.
-        </p>
-        <h2>Our Approach</h2>
-        <div className="cards">
-          {[
-            "Selection — Define a budget and shortlist locations.",
-            "Diligence — Review records with independent advisers.",
-            "Viewing — Walk the site and compare your options.",
-          ].map((x) => (
-            <p key={x}>{x}</p>
-          ))}
-        </div>
-        <h2>Meet the Team</h2>
-        <p>Advisor profiles pending.</p>
-        <Link className="btn" href="/contact">
-          Arrange a consultation
-        </Link>
-      </section>
-    </>
-  );
-}
-async function Home({ items }: { items: Property[] }) {
-  const quotes = await reviews();
-  return (
-    <>
-      <div className="hero">
-        <Picture
-          src={photo("homepage1")}
-          alt="Contemporary villa at twilight"
-          priority
-        />
-        <div>
-          <small>Exceptional Spaces. Timeless Investments.</small>
-          <h1>
-            Find Your Place.
-            <br />
-            Define Your Legacy.
-          </h1>
-          <div className="actions">
-            <a className="btn" href="#explore">
-              Explore Properties
-            </a>
-            <Link className="btn outlineBtn" href="/contact#visit">
-              Schedule a Visit
-            </Link>
-          </div>
-        </div>
-      </div>
-      <SearchBar />
-      <section id="explore">
-        <small>Property collections</small>
-        <h2>Explore Our Segments</h2>
-        <div className="split">
-          {["villas", "lands"].map((k, i) => (
-            <Link className="frame segment" href={"/" + k} key={k}>
-              <Picture src={photo("homepage" + (i + 2))} alt={titles[k]} />
-              <h3>{i ? "Premium Lands" : "Luxury Villas"} ↗</h3>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <section>
-        <small>Selected by Saaral {demo && "· Demo listings"}</small>
-        <h2>Featured Properties</h2>
-        {items.some((x) => x.featured) ? (
-          <Cards items={items.filter((x) => x.featured)} />
-        ) : (
-          <p>No featured listings at present.</p>
-        )}
-      </section>
-      <section className="split">
-        <div className="frame">
-          <Picture
-            src={photo("homepage5")}
-            alt="Teak screens in natural light"
-          />
-        </div>
-        <div>
-          <small>About Saaral</small>
-          <h2>
-            More Than Property.
-            <br />A Place to Belong.
-          </h2>
-          <p>
-            We help you consider the details that shape daily life, from the
-            light in a courtyard to the streets around a future home.
-          </p>
-          <Link href="/about">Our story →</Link>
-        </div>
-      </section>
-      <section>
-        <h2>Why Choose Saaral</h2>
-        <div className="cards">
-          {[
-            "Shortlists shaped by your needs",
-            "Clear pricing and property details",
-            "Personal site visits",
-          ].map((t) => (
-            <h3 key={t}>{t}</h3>
-          ))}
-        </div>
-      </section>
-      <div className="frame lifestyle">
-        <Picture src={photo("homepage6")} alt="Shaded garden path" />
-      </div>
-      <section className="text-center">
-        <small>Client perspectives</small>
-        {quotes.length ? (
-          quotes.map((q) => (
-            <h3 key={q.id}>
-              “{q.quote}” — {q.author}
-            </h3>
-          ))
-        ) : (
-          <p>Placeholder · Client testimonials pending.</p>
-        )}
-      </section>
-      <div className="dark">
-        <section className="split">
-          <h2>Let’s Find Something Exceptional.</h2>
-          <Lead />
-        </section>
-      </div>
-    </>
-  );
-}
-function Details({ p, items }: { p: Property; items: Property[] }) {
-  return (
-    <section>
-      <Gallery p={p} />
-      <small>
-        {p.location} · {p.status}
-      </small>
-      <h1>{p.title}</h1>
-      <h3>₹ {p.price.toLocaleString("en-IN")}</h3>
-      <Contact p={p} />
-      <hr />
-      <div className="split">
-        <div>
-          <h2>Overview</h2>
-          <p>{p.description}</p>
-          <p>
-            {p.land_area} sq ft plot{" "}
-            {p.built_area
-              ? " · " +
-                p.built_area +
-                " sq ft built-up · " +
-                p.bedrooms +
-                " beds · " +
-                p.bathrooms +
-                " baths"
-              : ""}{" "}
-            {p.rate ? "₹ " + p.rate + "/sq ft" : ""}
-          </p>
-          <h3>Amenities</h3>
-          {p.amenities.map((a) => a.name).join(" · ") || "Pending"}
-          <h3>Documentation</h3>
-          {p.approval || "Approval unconfirmed"} {p.documents}
-          <h3>Plans & layouts</h3>
-          {p.images.some((i) => i.plan)
-            ? p.images
-                .filter((i) => i.plan)
-                .map((i, n) => (
-                  <a key={n} href={i.url}>
-                    View plan {n + 1}{" "}
-                  </a>
-                ))
-            : "Pending"}
-        </div>
-        <div>
-          <h3>Location</h3>
-          {p.address || p.location}
-          <MapView
-            place={
-              p.latitude != null && p.longitude != null
-                ? p.latitude + "," + p.longitude
-                : p.address || p.location
-            }
-          />
-          Nearby landmarks · {p.landmarks || "Pending"}
-        </div>
-      </div>
-      <hr />
-      <div className="split">
-        <Lead p={p} />
-        <Lead visit p={p} />
-      </div>
-      <hr />
-      <h2>Related Properties</h2>
-      <Cards
-        items={items
-          .filter((x) => x.kind === p.kind && p.id !== x.id)
-          .slice(0, 3)}
-      />
-    </section>
-  );
-}
-export default async function Site({ params, searchParams }: Props) {
-  const { s, p } = await resolve(params),
-    home = s === "home",
-    listing = ["lands", "villas"].includes(s);
-  const items = listing || home ? await catalogue() : [];
-  const query: Record<string, string> = {};
-  for (const [k, v] of Object.entries(await searchParams))
-    if (typeof v === "string" && ["q", "max", "min"].includes(k)) query[k] = v;
   return (
     <>
       <Navbar />
-      <main className={home ? "" : "inner"}>
-        {demo && listing && (
-          <div className="notice">
-            Demo listings · Illustrative prices, locations and photos only
-          </div>
-        )}
-        {home ? (
-          <Home items={items} />
-        ) : p ? (
-          <Details p={p} items={items} />
-        ) : listing ? (
-          <>
-            <div className="hero banner">
-              <Picture
-                src={photo(s === "lands" ? "land_details1" : "villas_listing2")}
-                alt={titles[s]}
-                priority
-              />
-              <div>
-                <small>Explore Saaral</small>
-                <h1>{titles[s]}</h1>
-              </div>
-            </div>
-            <section>
-              <Finder
-                key={JSON.stringify(query)}
-                query={query}
-                kind={s}
-                items={items.filter((x) => x.kind === s)}
-              />
-            </section>
-          </>
-        ) : s === "about" ? (
-          <About />
-        ) : s === "contact" ? (
-          <>
-            <section className="split">
-              <div>
-                <small>Private concierge</small>
-                <h1>Begin a Conversation.</h1>
-                <Contact />
-              </div>
-              <Lead />
-            </section>
-            <section>
-              <Lead visit />
-            </section>
-          </>
-        ) : (
-          <section>
-            <small>Draft · Pending business review</small>
-            <h1>{titles[s]}</h1>
+      <main>
+        <section id="home" className="scene">
+          <Image
+            src={photo("homepage1")}
+            alt="Contemporary villa and reflecting pool at twilight"
+            fill
+            sizes="100vw"
+            preload
+          />
+          <div>
+            <h1>
+              Exceptional Spaces.
+              <br />
+              <em>Timeless Investments.</em>
+            </h1>
             <p>
-              {s === "privacy"
-                ? "When connected, enquiry forms store your contact details, message and visit preferences in Supabase for follow-up by authorised staff. Maps load from Google. Admin sign-in uses a session cookie. Contact us for access or deletion requests. Retention period and privacy contact pending."
-                : "Listings are informational. Confirm prices, availability, boundaries and documents independently before committing. A visit request does not reserve a property. Business identity and jurisdiction pending."}
+              Discover exceptional properties and premium lands, thoughtfully
+              selected for the life you envision.
             </p>
-          </section>
-        )}
+            <div className="flex flex-wrap gap-3">
+              <a href="#offerings" className="btn">
+                Explore Our Offerings <ArrowDown size={16} />
+              </a>
+              <a href="#contact" className="btn outlineBtn">
+                Get in Touch
+              </a>
+            </div>
+          </div>
+        </section>
+        <section id="offerings">
+          <small>Our Offerings</small>
+          <h2>Spaces for Every Aspiration.</h2>
+          <div className="split">
+            {offerings.map(([title, copy, alt], i) => (
+              <article key={title}>
+                <div className="frame">
+                  <Image
+                    src={photo("homepage" + (i + 2))}
+                    alt={alt}
+                    fill
+                    sizes="(max-width:760px) 90vw, 44vw"
+                  />
+                </div>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+                <a className="ask" href="#contact">
+                  Enquire Now <ArrowUpRight size={17} />
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="about" className="split">
+          <div className="frame">
+            <Image
+              src={photo("homepage5")}
+              alt="Sunlight on a timber entrance"
+              fill
+              sizes="(max-width:760px) 90vw, 40vw"
+            />
+          </div>
+          <div>
+            <small>About Saaral</small>
+            <h2>
+              More Than Property.
+              <br />
+              <em>A Foundation for Your Future.</em>
+            </h2>
+            <p>
+              At Saaral Real Estate, we begin by asking how you want to live.
+              Perhaps you need room for a growing family, or a plot where you
+              can build in a few years.
+            </p>
+            <p>
+              We work with you from the first conversation through visits and
+              negotiations. Together we weigh everyday needs against your
+              longer-term investment goals, with clear answers at each step.
+            </p>
+          </div>
+        </section>
+        <section id="why">
+          <h2>Why Choose Saaral</h2>
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {principles.map(([title, copy], i) => (
+              <article key={title}>
+                <small>0{i + 1}</small>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <div className="scene">
+          <Image
+            src={photo("homepage4")}
+            alt="Pool terrace overlooking the coast at sunset"
+            fill
+            sizes="100vw"
+          />
+          <h2>
+            Every Great Journey
+            <br />
+            <em>Begins with the Right Place.</em>
+          </h2>
+        </div>
+        <section id="contact" className="split">
+          <div>
+            <small>Contact</small>
+            <h2>Your Future Starts Here.</h2>
+            {contacts}
+            {demo && (
+              <p>
+                Preview only. Enquiries cannot be sent until Supabase is
+                connected.
+              </p>
+            )}
+            {(!c?.phone || !c?.email || !c?.whatsapp) && (
+              <p>
+                Pending configuration —{" "}
+                {["phone", "email", "WhatsApp"]
+                  .filter((k) => !c?.[k.toLowerCase()])
+                  .join(", ")}
+                .
+              </p>
+            )}
+          </div>
+          <Enquiry />
+        </section>
       </main>
       <footer>
-        <h3>Saaral Real Estate</h3>
-        <div className="actions">
-          {Object.entries(titles).map(([k, v]) => (
-            <Link href={k === "home" ? "/" : "/" + k} key={k}>
-              {k === "home" ? "Home" : v}
-            </Link>
-          ))}
+        <div className="grid gap-8 md:grid-cols-[2fr_1fr_2fr]">
+          <div>
+            <Logo />
+            <p className="max-w-xs">
+              Personal guidance for buying villas, homes and residential land.
+            </p>
+          </div>
+          <nav aria-label="Footer">
+            {links.map(([id, name]) => (
+              <a className="block" key={id} href={"#" + id}>
+                {name}
+              </a>
+            ))}
+          </nav>
+          {contacts}
+        </div>
+        <div className="mt-10 flex flex-wrap items-center gap-x-6 border-t border-white/20 pt-5 text-sm">
+          <span className="mr-auto">
+            © {new Date().getFullYear()} Saaral Real Estate
+          </span>
+          <Link href="/privacy">Privacy Policy</Link>
+          <Link href="/terms">Terms</Link>
         </div>
       </footer>
     </>

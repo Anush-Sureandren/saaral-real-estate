@@ -31,7 +31,21 @@ export async function submit(_: string, f: FormData) {
           : {}),
       })
       .safeParse(Object.fromEntries(f));
-    if (!parsed.success) return "Check your name, phone, email and date.";
+    if (!parsed.success)
+      return "Check your name, phone, email and form details.";
+    if (a === "enquiries") {
+      const interest = z
+        .enum(["Properties", "Lands & Plots", "General Enquiry"])
+        .safeParse(get("interest"));
+      if (
+        !interest.success ||
+        !parsed.data.email ||
+        !parsed.data.message.trim() ||
+        parsed.data.message.length > 1450
+      )
+        return "Choose an interest and enter your email and message.";
+      parsed.data.message = interest.data + ": " + parsed.data.message.trim();
+    }
     if (demo) return "Demo only. Nothing was sent.";
     try {
       check(
@@ -87,26 +101,22 @@ export async function submit(_: string, f: FormData) {
   try {
     if (a === "settings")
       check(
-        await c
-          .from(a)
-          .upsert({
-            id: 1,
-            phone: phone.or(z.literal("")).parse(get("phone")),
-            whatsapp: phone.or(z.literal("")).parse(get("whatsapp")),
-            email: email.parse(get("email")),
-            address: get("address"),
-          }),
+        await c.from(a).upsert({
+          id: 1,
+          phone: phone.or(z.literal("")).parse(get("phone")),
+          whatsapp: phone.or(z.literal("")).parse(get("whatsapp")),
+          email: email.parse(get("email")),
+          address: get("address"),
+        }),
       );
     else if (a === "testimonials")
       check(
-        await c
-          .from(a)
-          .upsert({
-            id,
-            author: get("author"),
-            quote: get("quote"),
-            published: f.has("published"),
-          }),
+        await c.from(a).upsert({
+          id,
+          author: get("author"),
+          quote: get("quote"),
+          published: f.has("published"),
+        }),
       );
     else if (a === "lead")
       check(

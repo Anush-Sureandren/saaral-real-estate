@@ -1,75 +1,103 @@
 import { test, expect } from "@playwright/test";
-test("responsive catalogue and navigation", async ({ page }) => {
+test("agency layout and navigation", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
-    if (m.type() === "error" && !m.text().includes("ERR_"))
-      errors.push(m.text());
+    if (m.type() === "error") errors.push(m.text());
   });
-  await page.route("https://maps.google.com/**", (route) => route.abort());
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const path of [
-      "/",
-      "/villas",
-      "/lands",
-      "/villas/the-courtyard-residence",
-      "/lands/vana-avenue-enclave",
-      "/contact",
-      "/about",
-    ]) {
-      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
-      expect(response?.status()).toBe(200);
-      await expect(page.locator("h1").first()).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-        path + " " + width,
-      ).toBeLessThanOrEqual(width);
-      if (path === "/" && [390, 1440].includes(width)) {
-        await page
-          .locator(".hero img")
-          .evaluate((img: HTMLImageElement) => img.decode());
-        await page.screenshot({ path: "test-results/home" + width + ".png" });
-        if (width === 390) {
-          await page.getByLabel("Open menu").click();
-          await page
-            .getByRole("navigation", { name: "Mobile navigation" })
-            .getByText("Villas", { exact: true })
-            .click();
-          await expect(page).toHaveURL(/villas/);
-        }
-      }
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 950 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    if ([390, 1440].includes(width))
+      await page.screenshot({ path: "test-results/home" + width + ".png" });
+    await page
+      .locator("img")
+      .evaluateAll((imgs) =>
+        imgs.forEach((img) => ((img as HTMLImageElement).loading = "eager")),
+      );
+    await expect
+      .poll(() =>
+        page
+          .locator("img")
+          .evaluateAll((imgs) =>
+            imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0),
+          ),
+      )
+      .toBeTruthy();
+    expect(
+      await page.evaluate(() =>
+        Array.from(document.links).every(
+          (a) => !a.hash || document.querySelector(a.hash),
+        ),
+      ),
+    ).toBeTruthy();
+    if (width !== 390 && width !== 1440) continue;
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).scrollBehavior,
+      ),
+    ).toBe("smooth");
+    for (const id of ["offerings", "about", "why", "contact", "home"]) {
+      if (width < 1024) await page.getByLabel("Open menu").click();
+      await page
+        .locator('header nav:visible a[href="/#' + id + '"]')
+        .first()
+        .click();
+      if (width < 1024)
+        await expect(page.locator("#mobile-navigation")).toBeHidden();
+      await expect
+        .poll(() =>
+          page
+            .locator("#" + id)
+            .evaluate((e) => Math.round(e.getBoundingClientRect().top)),
+        )
+        .toBe(id === "home" ? 0 : width < 1024 ? 64 : 80);
+      if (width >= 1024)
+        await expect(page.locator("header nav [aria-current]")).toHaveAttribute(
+          "href",
+          "/#" + id,
+        );
     }
   }
   expect(errors).toEqual([]);
 });
-test("search, sort, gallery and validation", async ({ page }) => {
-  await page.route("https://maps.google.com/**", (r) => r.abort());
-  await page.goto("/");
-  await page.locator(".search input").fill("ECR");
-  await page.locator(".search button").click();
-  await expect(page.locator(".cards a")).toHaveCount(2);
-  await page.locator("[name=q]").fill("xyz");
-  await expect(page.getByText(/No matches/)).toBeVisible();
-  await page.locator("[name=q]").fill("");
-  await page.locator("[name=sort]").selectOption("high");
-  await expect(page.locator(".cards h3").first()).toContainText("Aurelia");
-  await page.locator("[name=bedrooms]").fill("6");
-  await expect(page.locator(".cards a")).toHaveCount(1);
-  await page.locator(".cards a").click();
-  await page.locator(".gallery button").nth(1).click();
-  await expect(page.locator(".gallery button").nth(1)).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  const form = page.locator("#enquire");
-  await form.locator("button").click();
-  await expect(form.locator(":invalid").first()).toBeVisible();
-  await form.locator("[name=name]").fill("Test Visitor");
-  await form.locator("[name=phone]").fill("1234567890");
-  await form.locator("button").click();
-  await expect(form.getByRole("status")).toContainText("Nothing was sent");
+test("validation and demo delivery", async ({ page }) => {
+  await page.goto("/#contact");
+  await expect(page.getByText(/Preview only/)).toBeVisible();
+  await page.getByText("Submit Enquiry").click();
+  await expect(page.locator("input:invalid").first()).toBeVisible();
+  await page.getByLabel("Full Name").fill("Demo User");
+  await page.getByLabel("Phone Number").fill("123");
+  await page.getByLabel("Email Address").fill("test@example.com");
+  await page.getByLabel("Interested In").selectOption("Properties");
+  await page.getByLabel("Message").fill("Test");
+  expect(
+    await page
+      .locator("form")
+      .evaluate((f) => (f as HTMLFormElement).checkValidity()),
+  ).toBeFalsy();
+  await page.getByLabel("Phone Number").fill("+919999999999");
+  await page.getByText("Submit Enquiry").click();
+  await expect(page.getByRole("status")).toContainText("Nothing was sent");
+});
+test("legacy redirects", async ({ page }) => {
+  for (const path of [
+    "about",
+    "contact",
+    "lands",
+    "villas",
+    "lands/example",
+    "villas/example",
+  ]) {
+    await page.goto("/" + path);
+    await expect(page).toHaveURL(
+      "/#" + (["about", "contact"].includes(path) ? path : "offerings"),
+    );
+  }
 });
 test("links and admin protection", async ({ page, request }) => {
   await page.goto("/");
