@@ -15,3 +15,9 @@ The server validates the interest and prefixes it to the message in enquiries. N
 ## Checks
 
 Run `npm run lint`, `npx tsc --noEmit`, `node tests/database.mjs`, `npm run build` and `npx playwright test`. The database suite runs in memory. Playwright uses installed Chrome and starts a production preview on port 3107. Run browser tests without Supabase credentials. Verify real enquiries, authentication, storage, CSV and contact destinations separately on staging.
+
+## Customer preview on GitHub Pages
+
+Select GitHub Actions in repository Settings → Pages. The Customer preview workflow publishes on pushes to main or manual runs. Share the deployment URL shown in Actions after a successful run. Treat this preview as public. It requests no indexing but has no access control. The preview excludes admin routes and uses a disabled enquiry form. Never put secrets or customer information in public content.
+
+Run `bash scripts/pages.sh` after installing dependencies to generate the static site in build/preview/out, mounted at /saaral-real-estate/. Keep the selected public files and image list in the script up to date as the design changes. The regular Next.js application still requires a server for admin and real submissions.

@@ -8,7 +8,14 @@ export const metadata: Metadata = {
   title: "Saaral Real Estate | Premium Properties, Lands & Plots",
   description:
     "Discover premium properties, villas, residential lands and plots with Saaral Real Estate. Connect with our team to find the right property for your future.",
-  openGraph: { images: ["/images/homepage1.webp"] },
+  robots: process.env.NEXT_PUBLIC_PREVIEW_PATH
+    ? { index: false, follow: false }
+    : undefined,
+  openGraph: {
+    images: [
+      (process.env.NEXT_PUBLIC_PREVIEW_PATH || "") + "/images/homepage1.webp",
+    ],
+  },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

@@ -110,7 +110,7 @@ export function Enquiry() {
       </label>
       <button
         className="btn col-span-full justify-self-start"
-        disabled={pending}
+        disabled={pending || Boolean(process.env.NEXT_PUBLIC_PREVIEW_PATH)}
       >
         {pending ? "Sending…" : "Submit Enquiry"}
       </button>

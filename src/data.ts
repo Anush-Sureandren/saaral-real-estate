@@ -37,7 +37,8 @@ export async function admin() {
     redirect("/admin/login?error=1");
   return client;
 }
-export const photo = (name: string) => "/images/" + name + ".webp";
+export const photo = (name: string) =>
+  (process.env.NEXT_PUBLIC_PREVIEW_PATH || "") + "/images/" + name + ".webp";
 export function check<T>(r: { data: T; error: unknown }) {
   if (r.error) throw Error("Data unavailable");
   return r.data!;

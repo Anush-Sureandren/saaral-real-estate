@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "next/link";
 import Navbar, { Logo } from "@/components/Navbar";
 import { links } from "./links";
 import { Enquiry } from "@/components/Interactive";
@@ -193,21 +193,26 @@ export default async function Site() {
             <small>Contact</small>
             <h2>Your Future Starts Here.</h2>
             {contacts}
-            {demo && (
-              <p>
-                Preview only. Enquiries cannot be sent until Supabase is
-                connected.
-              </p>
+            {process.env.NEXT_PUBLIC_PREVIEW_PATH ? (
+              <p>Website preview. Enquiries are currently disabled.</p>
+            ) : (
+              demo && (
+                <p>
+                  Preview only. Enquiries cannot be sent until Supabase is
+                  connected.
+                </p>
+              )
             )}
-            {(!c?.phone || !c?.email || !c?.whatsapp) && (
-              <p>
-                Pending configuration —{" "}
-                {["phone", "email", "WhatsApp"]
-                  .filter((k) => !c?.[k.toLowerCase()])
-                  .join(", ")}
-                .
-              </p>
-            )}
+            {!process.env.NEXT_PUBLIC_PREVIEW_PATH &&
+              (!c?.phone || !c?.email || !c?.whatsapp) && (
+                <p>
+                  Pending configuration —{" "}
+                  {["phone", "email", "WhatsApp"]
+                    .filter((k) => !c?.[k.toLowerCase()])
+                    .join(", ")}
+                  .
+                </p>
+              )}
           </div>
           <Enquiry />
         </section>

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { links } from "@/links";
-const sectionHref = (id: string) => "/#" + id;
+const sectionHref = (id: string) =>
+  (process.env.NEXT_PUBLIC_PREVIEW_PATH || "") + "/#" + id;
 export function Logo() {
   return (
     <a className="flex items-center gap-3 w-fit" href={sectionHref("home")}>
